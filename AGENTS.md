@@ -54,9 +54,10 @@ Preview: `cd site && python3 -m http.server 8765` then open http://127.0.0.1:876
 
 - Status: live on GitHub Pages since 2026-12-09; tested on desktop and at 390px width, light and dark modes
 - Last worked on: 2026-12-09
-- Catchments (2026 entry, Reception + Year 7) live for 27 boroughs: Barking and Dagenham, Brent, Bromley, Croydon, Ealing, Hackney, Haringey, Harrow, Havering, Hillingdon, Hounslow, Islington, Lambeth, Lewisham, Merton, Newham, Redbridge, Sutton, Wandsworth (both phases); Barnet, Enfield, Southwark, Waltham Forest, Kingston (Reception only); Camden, Hammersmith and Fulham, Richmond (Year 7 only). Lewisham and Southwark Reception cover community schools only.
-- Still missing (need a manual download; Chrome blocks a second automatic download per site, RBKC has a Cloudflare check): Barnet Year 7 (Secondary Transfer - How places were allocated 2023-2026 PDF), Enfield Year 7 (Secondary-transfer-previous-allocation-breakdown PDF), Camden Reception (Starting school in Camden 2027), Kensington and Chelsea + Westminster, Waltham Forest Year 7 (URL not found), H&F Reception (not found). No 2026 school-level data found: Bexley, Southwark Year 7 (brochure has none), Tower Hamlets, Greenwich, City of London, Kingston Year 7, Richmond Reception.
-- Next step: transcribe the user-downloaded files from `data/raw/catchments/<borough>/`
+- Catchments (2026 entry, Reception + Year 7) live for 29 boroughs. Both phases: Barking and Dagenham, Barnet, Brent, Bromley, Camden, Croydon, Ealing, Enfield, Hackney, Hammersmith and Fulham, Haringey, Harrow, Havering, Hillingdon, Hounslow, Islington, Kensington and Chelsea, Lambeth, Lewisham, Merton, Newham, Redbridge, Sutton, Waltham Forest, Wandsworth, Westminster. Reception only: Southwark (community schools only), Kingston. Year 7 only: Richmond. Lewisham covers community schools only.
+- No 2026 school-level data found: Bexley, Tower Hamlets, Greenwich (interactive map only), City of London, Southwark Year 7 (its brochure has none), Kingston Year 7, Richmond Reception.
+- Getting files: Chrome blocks a second script-triggered download per site, but navigating the tab straight to a document URL still downloads it. Several councils (RBKC, Westminster, Camden, H&F) publish the previous year's results inside the next year's admissions brochure, often one box per school; `pdfplumber` crops of the "How places were offered" box extract them.
+- Next step: re-check the missing boroughs next year; optional mobile check of the catchment card
 - Decided: no photo scraping; Commons photos plus school website and Street View links are enough
 
 ---
