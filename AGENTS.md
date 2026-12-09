@@ -10,7 +10,7 @@ An interactive web map of every open school in the 33 London boroughs: 2,560 sta
 
 ## Goal / Deliverable
 
-A static site (`site/`) that can be hosted anywhere (planned: GitHub Pages) and refreshed by re-running two scripts.
+A static site (`site/`), live at https://stefanaltmann.github.io/london-schools-map/ (repo: github.com/stefanaltmann/london-schools-map, public). Refresh by re-running the two scripts and pushing; `.github/workflows/pages.yml` redeploys on changes under `site/`.
 
 ---
 
@@ -52,15 +52,16 @@ Preview: `cd site && python3 -m http.server 8765` then open http://127.0.0.1:876
 
 ## Current Status
 
-- Status: v1 working locally, tested on desktop and at 390px width, light and dark modes
+- Status: live on GitHub Pages since 2026-12-09; tested on desktop and at 390px width, light and dark modes
 - Last worked on: 2026-12-09
-- Next step: user to confirm GitHub Pages hosting; decide scope for "last distance offered" catchments (per-borough PDFs, no central dataset)
+- Next step: "last distance offered" catchments (per-borough PDFs, no central dataset); user wants this later, scope (boroughs, primary/secondary) still to decide
 - Decided: no photo scraping; Commons photos plus school website and Street View links are enough
 
 ---
 
 ## Constraints & Gotchas
 
+- Repo-local git `user.email` is the GitHub noreply address, which keeps the personal email out of public commits. Keep it that way.
 - A claude.ai artifact can't host this: its CSP blocks remote tiles, remote images and fetch to postcodes.io
 - Ofsted's new report cards (Nov 2025 onward) have no overall grade. The map colours them by their median area grade. Inspections from Sept 2024 to Nov 2025 have "Not judged" overall and are coloured by their median sub-grade. Legacy grade 3 (RI) shares a colour bucket with "Needs attention".
 - KS4 2025/26 is provisional, and Progress 8 isn't published for 2024/25 or 2025/26. KS2 2025/26 school-level data wasn't out as of Dec 2026 (latest is 2024/25), and KS2 has no progress measure.
