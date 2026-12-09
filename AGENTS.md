@@ -54,7 +54,9 @@ Preview: `cd site && python3 -m http.server 8765` then open http://127.0.0.1:876
 
 - Status: live on GitHub Pages since 2026-12-09; tested on desktop and at 390px width, light and dark modes
 - Last worked on: 2026-12-09
-- Next step: "last distance offered" catchments (per-borough PDFs, no central dataset); user wants this later, scope (boroughs, primary/secondary) still to decide
+- Catchments (2026 entry, Reception + Year 7) live for 24 boroughs: Barking and Dagenham, Brent, Bromley, Croydon, Ealing, Hackney, Haringey, Harrow, Havering, Hillingdon, Hounslow, Islington, Lambeth, Lewisham, Merton, Newham, Redbridge, Sutton, Wandsworth; Kingston (Reception only), Richmond (Year 7 only). Lewisham covers community schools only.
+- Waiting on user downloads (sites block scripts): Camden, Barnet, Bexley, Enfield, Kensington and Chelsea + Westminster (bi-borough), Southwark, Waltham Forest, Hammersmith and Fulham. No 2026 school-level data found online: Tower Hamlets, Greenwich (interactive map only), City of London, Kingston Year 7, Richmond Reception.
+- Next step: transcribe the user-downloaded files from `data/raw/catchments/<borough>/`
 - Decided: no photo scraping; Commons photos plus school website and Street View links are enough
 
 ---

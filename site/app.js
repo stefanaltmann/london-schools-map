@@ -444,7 +444,8 @@ function drawCatchment(s) {
   const entries = ['p', 's'].map(key => s.cat?.[key]).filter(entry => entry?.r?.length);
   if (!entries.length) return null;
   const preferred = catchmentEntry(s);
-  let largest = 0;
+  let largest = 0, ringIndex = 0;
+  const bearings = [0, 40, -40, 80, -80, 140, -140, 180];
   for (const entry of entries) {
     const main = entry === preferred;
     for (const [label, metres] of entry.r) {
@@ -455,7 +456,8 @@ function drawCatchment(s) {
         dashArray: single ? null : main ? '8 5' : '2 5', fill: single, fillOpacity: 0.07, interactive: false,
       }).addTo(catchmentLayer);
       const tag = [entries.length > 1 ? (entry === s.cat.p ? 'Reception' : 'Year 7') : '', label].filter(Boolean).join(': ');
-      L.marker([s.lat + metres / 111320, s.lon], {
+      const bearing = bearings[ringIndex++ % bearings.length] * Math.PI / 180;
+      L.marker([s.lat + metres * Math.cos(bearing) / 111320, s.lon + metres * Math.sin(bearing) / (111320 * Math.cos(s.lat * Math.PI / 180))], {
         interactive: false, keyboard: false,
         icon: L.divIcon({ className: 'ring-label', html: `<span>${esc(tag ? tag + ' ' : '')}${Number(metres).toLocaleString('en-GB')} m</span>`, iconSize: null }),
       }).addTo(catchmentLayer);
