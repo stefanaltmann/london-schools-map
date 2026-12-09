@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>London schools map</title>
+<meta name="description" content="Interactive map of every state-funded and independent school in Greater London with Ofsted inspection outcomes, exam results, contact details and photos. Search by school name or postcode, filter by phase, borough, gender, faith and Ofsted grade.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside id="panel">
+  <header class="head">
+    <h1>London schools</h1>
+    <p id="count" class="mute">Loading schools…</p>
+  </header>
+
+  <form id="search" class="search" autocomplete="off">
+    <label for="q" class="sr">School name or postcode</label>
+    <input id="q" type="search" placeholder="School name or postcode" enterkeyhint="search">
+    <button type="button" id="near-me" title="Schools near my location">Near me</button>
+  </form>
+  <p id="search-hint" class="hint" hidden></p>
+  <p id="pin-line" class="pin-line" hidden></p>
+
+  <section class="block">
+    <div class="seg" role="tablist" aria-label="Colour schools by">
+      <button type="button" data-mode="phase" class="on">Type</button>
+      <button type="button" data-mode="ofsted">Ofsted</button>
+      <button type="button" data-mode="results">Results</button>
+      <button type="button" data-mode="admissions">Admissions</button>
+    </div>
+    <p id="legend-note" class="mute small"></p>
+    <ul id="legend" class="legend"></ul>
+    <p id="other-filters" class="hint" hidden></p>
+  </section>
+
+  <section class="block filters">
+    <label>Borough
+      <select id="f-la"><option value="">All 33 boroughs</option></select>
+    </label>
+    <label>Sector
+      <select id="f-sector"><option value="">State and independent</option><option value="state">State-funded only</option><option value="ind">Independent only</option></select>
+    </label>
+    <label>Ages taught
+      <select id="f-ages"><option value="">Any</option><option value="nursery">Nursery (under 4)</option><option value="primary">Primary (5 to 10)</option><option value="secondary">Secondary (11 to 15)</option><option value="sixth">Sixth form (16 to 18)</option></select>
+    </label>
+    <label>Pupils
+      <select id="f-sex"><option value="">Any</option><option>Mixed</option><option>Girls</option><option>Boys</option></select>
+    </label>
+    <label>Faith
+      <select id="f-faith"><option value="">Any</option><option value="none">No religious character</option><option value="any">Faith school</option></select>
+    </label>
+    <div class="checks">
+      <label class="check"><input type="checkbox" id="f-sixth"> Has a sixth form</label>
+      <label class="check"><input type="checkbox" id="f-sel"> Selective (grammar)</label>
+    </div>
+    <button type="button" id="reset" class="link-btn" hidden>Clear all filters</button>
+  </section>
+
+  <section class="block">
+    <ul id="list" class="list"></ul>
+  </section>
+
+  <details class="about">
+    <summary>About this map and its data</summary>
+    <div id="about-body"></div>
+  </details>
+</aside>
+
+<main id="stage">
+  <div id="map" aria-label="Map of London schools"></div>
+</main>
+<article id="card" hidden aria-live="polite"></article>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
