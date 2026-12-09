@@ -1,0 +1,94 @@
+phase,school,urn,status,rings,note
+primary,Atwood Primary School,140517,dist,3935,
+primary,Beaumont Primary School,101756,dist,676,
+primary,Chestnut Park Primary School,140434,dist,620,
+primary,Chipstead Valley Primary School,140704,dist,774,
+primary,Cypress Primary School,144626,dist,576,
+primary,David Livingstone Academy,137195,dist,744,
+primary,Downsview Primary and Nursery School,101778,dist,1339,
+primary,Ecclesbourne Primary-Pegasus Academy Trust,136566,dist,1358,
+primary,Greenvale Primary School,101781,dist,845,
+primary,Gresham Primary School,101758,dist,2610,
+primary,Harris Primary Academy Benson,139905,dist,1424,
+primary,Harris Primary Academy Croydon,148352,dist,1390,
+primary,Harris Primary Academy Haling Park,140208,dist,4859,
+primary,Harris Primary Academy Kenley,139640,dist,2321,
+primary,Heathfield Academy,140435,dist,790,
+primary,Keston Primary School,146390,dist,1524,
+primary,Oasis Academy Ryelands,140674,dist,690,
+primary,Park Hill Infant School,101779,dist,784,
+primary,Rockmount Primary School,101783,dist,499,
+primary,Smitham Primary School,101759,dist,2264,
+primary,St Peter's Primary School,144065,dist,970,
+primary,The Hayes Primary School,101760,dist,1736,
+primary,Krishna Avanti Primary School,142861,crit,,Oversubscribed faith school: the council doesn't publish how places were allocated; ask the school.
+primary,Margaret Roper Catholic Primary School,101797,crit,,Oversubscribed faith school: the council doesn't publish how places were allocated; ask the school.
+primary,St Aidan's Catholic Primary School,142729,crit,,Oversubscribed faith school: the council doesn't publish how places were allocated; ask the school.
+primary,St James The Great RC Primary and Nursery School,137959,crit,,Oversubscribed faith school: the council doesn't publish how places were allocated; ask the school.
+primary,St John's CofE Primary School,101788,crit,,Oversubscribed faith school: the council doesn't publish how places were allocated; ask the school.
+primary,St Mark's Church of England Primary Academy,141119,crit,,Oversubscribed faith school: the council doesn't publish how places were allocated; ask the school.
+primary,St Mary's Catholic Infant School,142246,crit,,Oversubscribed faith school: the council doesn't publish how places were allocated; ask the school.
+primary,St Thomas Becket Catholic Primary School,138612,crit,,Oversubscribed faith school: the council doesn't publish how places were allocated; ask the school.
+primary,All Saints CofE Primary School,101787,all,,Had vacancies after offer day.
+primary,Applegarth Academy,139393,all,,Had vacancies after offer day.
+primary,Beulah Infants School,141120,all,,Had vacancies after offer day.
+primary,Broadmead Primary School,140840,all,,Had vacancies after offer day.
+primary,Castle Hill Academy,145131,all,,Had vacancies after offer day.
+primary,Christ Church CofE Primary School (Purley),101793,all,,Had vacancies after offer day.
+primary,Coulsdon CofE Primary School,101792,all,,Had vacancies after offer day.
+primary,Elmwood Infant School,101721,all,,Had vacancies after offer day.
+primary,Forest Academy,140113,all,,Had vacancies after offer day.
+primary,Forestdale,101773,all,,Had vacancies after offer day.
+primary,Gonville,136714,all,,Had vacancies after offer day.
+primary,Good Shepherd Catholic Primary & Nursery School,142587,all,,Had vacancies after offer day.
+primary,Harris Primary Academy Purley Way,140395,all,,Had vacancies after offer day.
+primary,Heavers Farm Primary School,101776,all,,Had vacancies after offer day.
+primary,Howard Primary School,101725,all,,Had vacancies after offer day.
+primary,John Wood School & Nursery,142610,all,,Had vacancies after offer day.
+primary,Kenley Primary School,148682,all,,Had vacancies after offer day.
+primary,Kensington Avenue Primary School,146724,all,,Had vacancies after offer day.
+primary,Monks Orchard Primary School,146225,all,,Had vacancies after offer day.
+primary,New Valley Primary School,141118,all,,Had vacancies after offer day.
+primary,Norbury Manor Primary School,101785,all,,Had vacancies after offer day.
+primary,Oasis Academy Shirley Park Primary,152156,all,,Had vacancies after offer day.
+primary,Orchard Way,148971,all,,Had vacancies after offer day.
+primary,Paxton Academy Sports and Science,140967,all,,Had vacancies after offer day.
+primary,Purley Oaks Primary School,101733,all,,Had vacancies after offer day.
+primary,Quest Primary School,146137,all,,Had vacancies after offer day.
+primary,Robert Fitzroy Academy,138502,all,,Had vacancies after offer day.
+primary,Rowdown Primary School,140841,all,,Had vacancies after offer day.
+primary,Selsdon Primary and Nursery School,101815,all,,Had vacancies after offer day.
+primary,St Chad's Catholic Primary School,142731,all,,Had vacancies after offer day.
+primary,St Cyprian's Greek Orthodox Primary Academy,138335,all,,Had vacancies after offer day.
+primary,St Joseph's RC Infant School,101803,all,,Had vacancies after offer day.
+primary,The Crescent Primary School,142379,all,,Had vacancies after offer day.
+primary,The Minster Nursery And Infants School,149114,all,,Had vacancies after offer day.
+primary,Tudor Academy,140045,all,,Had vacancies after offer day.
+primary,West Thornton Primary School,147971,all,,Had vacancies after offer day.
+primary,Whitehorse Manor Infant,136564,all,,Had vacancies after offer day.
+primary,Winterbourne Nursery and Infant School,101746,all,,Had vacancies after offer day.
+primary,Woodcote,148223,all,,Had vacancies after offer day.
+primary,Woodside Primary School,143178,all,,Had vacancies after offer day.
+secondary,Archbishop Tenison's CofE High School,101811,crit,,Faith and open places; the council published no distance.
+secondary,Ark Blake Academy,147832,dist,9160,
+secondary,Coloma Convent Girls' School,149347,crit,,Catholic faith places first; the council published no distance.
+secondary,Coombe Wood School,145875,dist,1778,
+secondary,Harris Academy Beulah Hill,150055,crit,,Places allocated within ability bands; the council published no distance.
+secondary,Harris Academy Purley,135955,crit,,Places allocated within ability bands; the council published no distance.
+secondary,Harris City Academy Crystal Palace,135311,crit,,Places allocated within ability bands; the council published no distance.
+secondary,Harris Invictus Academy Croydon,140952,crit,,Places allocated within ability bands; the council published no distance.
+secondary,Harris Academy South Norwood,135249,crit,,Places allocated within ability bands; the council published no distance.
+secondary,Meridian High School,143846,dist,9862,
+secondary,Norbury High School for Girls,137754,dist,16768,
+secondary,Oasis Academy Arena,140209,dist,11019,
+secondary,Oasis Academy Coulsdon,135654,dist,3029,
+secondary,Oasis Academy Shirley Park,135968,dist,5652,
+secondary,Orchard Park High School,142040,dist,2533,
+secondary,Riddlesdown Collegiate,138178,dist,2147,
+secondary,St Joseph's College,138221,dist,5003,Faith and aptitude places first.
+secondary,St Mary's Catholic High School,101814,crit,,Catholic faith places first; the council published no distance.
+secondary,Shirley High School Performing Arts College,137772,dist,10318,
+secondary,The Archbishop Lanfranc Academy,141210,dist,9289,
+secondary,The Quest Academy,136203,dist,5591,
+secondary,Thomas More Catholic School,101821,dist,7430,Catholic faith places first.
+secondary,Woodcote High School,138187,dist,3924,

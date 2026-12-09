@@ -280,7 +280,7 @@ def load_catchments(urns):
                 for part in filter(None, row["rings"].split("|")):
                     label, _, metres = part.rpartition(":")
                     rings.append([label.strip(), int(metres)])
-                if row["status"] not in ("all", "dist", "crit") or (row["status"] == "dist") != bool(rings):
+                if row["status"] not in ("all", "dist", "crit") or (row["status"] == "dist" and not rings) or (row["status"] == "all" and rings):
                     problems.append(f"{where}: status {row['status']!r} with rings {row['rings']!r}")
                     continue
                 phase_key = "p" if row["phase"] == "primary" else "s"

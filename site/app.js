@@ -91,7 +91,7 @@ const KEYS = {
       const items = state.pin
         ? [{ key: 11, label: 'Inside last year\'s distance' }, { key: 12, label: 'Inside for some bands or groups' }, { key: 13, label: 'Outside last year\'s distance' }]
         : [{ key: 1, label: '2 km or more' }, { key: 2, label: '1 to 2 km' }, { key: 3, label: '500 m to 1 km' }, { key: 4, label: 'Under 500 m' }];
-      return [{ key: 7, label: 'Every applicant offered' }, ...items, { key: 8, label: 'Full before distance (faith, feeder etc.)' }, { key: 0, label: 'No catchment data yet' }]
+      return [{ key: 7, label: 'Every applicant offered' }, ...items, { key: 8, label: 'Priority groups only (faith, feeder etc.)' }, { key: 0, label: 'No catchment data yet' }]
         .map(item => ({ ...item, colour: CATCHMENT_COLOURS[item.key] }));
     },
     of: s => {
@@ -211,7 +211,7 @@ function catchmentShort(s) {
   const entry = catchmentEntry(s);
   if (!entry) return '';
   if (entry.st === 'all') return 'Every applicant offered a place (2026)';
-  if (entry.st === 'crit') return 'Full before distance was reached (2026)';
+  if (entry.st === 'crit') return 'Places only for priority groups (2026)';
   const distances = entry.r.map(([, m]) => m);
   const text = distances.length === 1 ? metresText(distances[0]) : `${Math.min(...distances).toLocaleString('en-GB')} to ${Math.max(...distances).toLocaleString('en-GB')} m`;
   return `Last distance offered (2026): ${text}`;
@@ -353,10 +353,10 @@ function catchmentHtml(s, key) {
   const from = pinMetres(s);
   const out = [];
   if (entry.st === 'all') out.push('<p class="catch">Everyone who applied was offered a place here or at a school they ranked higher, so there was no distance cut-off.</p>');
-  if (entry.st === 'crit') out.push('<p class="catch">Places ran out before the distance criterion was reached, or no distance was published.</p>');
-  if (entry.st === 'dist') {
-    const status = m => from == null ? '' : `<em class="${from <= m ? 'in' : 'out'}">${from <= m ? 'Inside' : 'Outside'}</em>`;
-    if (entry.r.length === 1 && !entry.r[0][0]) {
+  if (entry.st === 'crit') out.push(`<p class="catch">${entry.r ? 'Only these priority groups were offered places, so these distances apply only to children in them:' : 'Places ran out before the distance criterion was reached, or no distance was published.'}</p>`);
+  if (entry.r) {
+    const status = m => from == null || entry.st !== 'dist' ? '' : `<em class="${from <= m ? 'in' : 'out'}">${from <= m ? 'Inside' : 'Outside'}</em>`;
+    if (entry.r.length === 1 && !entry.r[0][0] && entry.st === 'dist') {
       out.push(`<div class="catch-big"><span>Last distance offered</span><b>${metresText(entry.r[0][1])}</b>${status(entry.r[0][1])}</div>`);
     } else {
       out.push('<ul class="grades rings">' + entry.r.map(([label, m]) =>
@@ -441,7 +441,7 @@ function cardHtml(s) {
 
 function drawCatchment(s) {
   catchmentLayer.clearLayers();
-  const entries = ['p', 's'].map(key => s.cat?.[key]).filter(entry => entry?.st === 'dist');
+  const entries = ['p', 's'].map(key => s.cat?.[key]).filter(entry => entry?.r?.length);
   if (!entries.length) return null;
   const preferred = catchmentEntry(s);
   let largest = 0;
@@ -461,7 +461,7 @@ function drawCatchment(s) {
       }).addTo(catchmentLayer);
     }
   }
-  return L.latLng(s.lat, s.lon).toBounds(largest * 2.1);
+  return L.latLng(s.lat, s.lon).toBounds(Math.min(largest, 3500) * 2.1);
 }
 
 function select(s, { fly = true } = {}) {
