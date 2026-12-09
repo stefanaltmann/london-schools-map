@@ -54,8 +54,8 @@ Preview: `cd site && python3 -m http.server 8765` then open http://127.0.0.1:876
 
 - Status: live on GitHub Pages since 2026-12-09; tested on desktop and at 390px width, light and dark modes
 - Last worked on: 2026-12-09
-- Catchments (2026 entry, Reception + Year 7) live for 24 boroughs: Barking and Dagenham, Brent, Bromley, Croydon, Ealing, Hackney, Haringey, Harrow, Havering, Hillingdon, Hounslow, Islington, Lambeth, Lewisham, Merton, Newham, Redbridge, Sutton, Wandsworth; Kingston (Reception only), Richmond (Year 7 only). Lewisham covers community schools only.
-- Waiting on user downloads (sites block scripts): Camden, Barnet, Bexley, Enfield, Kensington and Chelsea + Westminster (bi-borough), Southwark, Waltham Forest, Hammersmith and Fulham. No 2026 school-level data found online: Tower Hamlets, Greenwich (interactive map only), City of London, Kingston Year 7, Richmond Reception.
+- Catchments (2026 entry, Reception + Year 7) live for 27 boroughs: Barking and Dagenham, Brent, Bromley, Croydon, Ealing, Hackney, Haringey, Harrow, Havering, Hillingdon, Hounslow, Islington, Lambeth, Lewisham, Merton, Newham, Redbridge, Sutton, Wandsworth (both phases); Barnet, Enfield, Southwark, Waltham Forest, Kingston (Reception only); Camden, Hammersmith and Fulham, Richmond (Year 7 only). Lewisham and Southwark Reception cover community schools only.
+- Still missing (need a manual download; Chrome blocks a second automatic download per site, RBKC has a Cloudflare check): Barnet Year 7 (Secondary Transfer - How places were allocated 2023-2026 PDF), Enfield Year 7 (Secondary-transfer-previous-allocation-breakdown PDF), Camden Reception (Starting school in Camden 2027), Kensington and Chelsea + Westminster, Waltham Forest Year 7 (URL not found), H&F Reception (not found). No 2026 school-level data found: Bexley, Southwark Year 7 (brochure has none), Tower Hamlets, Greenwich, City of London, Kingston Year 7, Richmond Reception.
 - Next step: transcribe the user-downloaded files from `data/raw/catchments/<borough>/`
 - Decided: no photo scraping; Commons photos plus school website and Street View links are enough
 
