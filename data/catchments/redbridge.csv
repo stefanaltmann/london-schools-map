@@ -1,0 +1,73 @@
+phase,school,urn,status,rings,note
+secondary,Atam Academy,142896,all,,
+secondary,Beal High School,140575,dist,5139,Siblings and catchment-area children first.
+secondary,Caterham High School,102849,all,,
+secondary,Chadwell Heath Academy,136267,dist,1878,Measured by the school's own method.
+secondary,Ilford County High School,102850,crit,,Selective grammar school: the last catchment-area candidate offered scored 106.02.
+secondary,Isaac Newton Academy,138518,dist,1051,Year 6 pupils at the school transfer automatically (90 places); then siblings.
+secondary,King Solomon High School,102861,all,,
+secondary,Loxford School,140475,crit,Catchment applicants:2396,Only catchment-area children were offered beyond Year 6 transfers and siblings; the ring is the furthest of them.
+secondary,Mayfield School,102858,all,,
+secondary,Oaks Park High School,133405,all,,
+secondary,Seven Kings School,102856,crit,Catchment applicants:906,Only catchment-area children were offered beyond Year 6 transfers and staff children; the ring is the furthest of them.
+secondary,The Forest Academy,137692,all,,
+secondary,The Palmer Catholic Academy,137088,crit,,"All Catholic applicants offered; non-Catholics offered by the school's criteria, no distance published."
+secondary,Trinity Catholic High School,102860,crit,Non-Catholic applicants:2523,All Catholic applicants were offered.
+secondary,The Ursuline Academy Ilford,137418,crit,Non-Catholic applicants:240,All Catholic applicants were offered.
+secondary,Valentines High School,102857,crit,Catchment applicants:1851,Only catchment-area children were offered; the ring is the furthest of them.
+secondary,Wanstead High School,102851,dist,2074,Catchment-area children and siblings first.
+secondary,Woodbridge High School,102854,crit,Catchment applicants:1571,Only catchment-area children (and out-of-catchment siblings) were offered.
+secondary,Woodford County High School,102852,crit,,Selective grammar school: the last catchment-area candidate offered scored 110.62.
+primary,Aldborough Primary School,136934,all,,
+primary,Aldersbrook Primary School,102823,all,,
+primary,Al-Noor Primary School,142455,crit,Muslim applicants:121|Non-Muslim applicants:581,Places split between Muslim and non-Muslim applicants.
+primary,Atam Academy,142896,crit,Non-Sikh applicants:5699,Sikh faith points and siblings first (Sikh applicants with 11 points offered up to 1.35 miles).
+primary,Avanti Court Primary School,142489,crit,Hindu faith band:4714,Faith bands first; no applicants in the open band were offered.
+primary,Barley Lane Primary School,102840,all,,
+primary,Chadwell Primary School,102836,all,,
+primary,Christchurch Primary School,131847,all,,
+primary,Churchfields Infants' School,133936,dist,937,
+primary,Cleveland Road Primary School,102798,dist,993,
+primary,Clore Tikva School,131682,all,,
+primary,Coppice Primary School,102837,all,,
+primary,Cranbrook Primary School,131625,all,,
+primary,Downshall Primary School,149520,all,,
+primary,Fairlop Primary School,102802,dist,1989,
+primary,Farnham Green Primary School,145044,all,,
+primary,Fullwood Primary School,102833,dist,1455,
+primary,Gearies Primary School,133934,dist,1363,
+primary,Gilbert Colvin Primary School,102805,dist,8513,
+primary,Glade Primary School,102806,all,,
+primary,Goodmayes Primary School,102807,all,,
+primary,Gordon Primary School,102808,all,,
+primary,Grove Primary School,102835,dist,2430,
+primary,Highlands Primary School,131013,dist,1077,
+primary,Isaac Newton Academy,138518,dist,1122,
+primary,John Bramston Primary School,102838,dist,1286,
+primary,Loxford School,140475,dist,2234,Catchment-area children first (offered up to 1.034 miles).
+primary,Manford Primary School,102795,dist,5945,
+primary,Mayespark Primary School,131304,dist,1014,
+primary,Mossford Green Primary School,102811,all,,
+primary,Newbury Park Primary School,102812,all,,
+primary,Nightingale Primary School,102839,dist,2931,
+primary,Oakdale Infants' School,133932,dist,15141,Published as 9.408 miles.
+primary,Our Lady of Lourdes Catholic Primary School,147337,crit,Any other applicant:303,Parish and faith categories first.
+primary,Parkhill Infants' School,133938,all,,
+primary,Ray Lodge Primary School,145045,dist,1276,
+primary,Redbridge Primary School,127046,all,,
+primary,Roding Primary School,102830,all,,
+primary,Seven Kings School,102856,dist,570,Catchment-area children first (offered up to 0.804 miles).
+primary,Snaresbrook Primary School,102832,dist,961,
+primary,South Park Primary School,131930,all,,
+primary,SS Peter and Paul's Catholic Primary School,147340,all,,
+primary,St Aidan's Catholic Academy,140295,all,,
+primary,St Antony's Catholic Primary School,102844,all,,
+primary,St Augustine's Catholic Primary School,102842,all,,
+primary,St Bede's Catholic Primary School,102845,all,,
+primary,Uphall Primary School,102819,all,,
+primary,Wanstead Church School,102841,dist,2070,Church criteria first.
+primary,Wells Primary School,102831,dist,1149,
+primary,William Torbitt Primary School,102820,all,,
+primary,Winston Way Academy,143617,all,,
+primary,Wohl Ilford Jewish Primary School,102847,all,,
+primary,Woodlands Primary School,102834,all,,
