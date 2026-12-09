@@ -15,6 +15,7 @@ const PHASES = [
 ];
 const OFSTED_COLOURS = { 1: '#0f6e5a', 2: '#4fae7f', 3: '#c2b93e', 4: '#e8892b', 5: '#c8283c', 6: '#b9a6dc', 0: '#9aa5ad' };
 const ADMISSION_COLOURS = { 1: '#ffffb2', 2: '#fecc5c', 3: '#fd8d3c', 4: '#f03b20', 5: '#bd0026', 0: '#9aa5ad' };
+const CATCHMENT_COLOURS = { 7: '#ffffb2', 1: '#fecc5c', 2: '#fd8d3c', 3: '#f03b20', 4: '#bd0026', 8: '#8c6bb1', 0: '#9aa5ad', 11: '#1a9850', 12: '#a6d96a', 13: '#d73027' };
 const RESULT_COLOURS = { 1: '#2166ac', 2: '#67a9cf', 3: '#d9cf9c', 4: '#ef8a62', 5: '#b2182b', 0: '#9aa5ad' };
 const GRADE_NAME = { 1: 'Outstanding', 2: 'Good', 3: 'Requires improvement', 4: 'Inadequate' };
 const GRADE_BUCKET = { 1: 1, 2: 2, 3: 4, 4: 5 };
@@ -24,6 +25,21 @@ const OEIF_AREAS = { qe: 'Quality of education', ba: 'Behaviour and attitudes', 
 
 const headlineResult = s => s.k4 ? { ...s.k4, ks: 'GCSE' } : s.k2 ? { ...s.k2, ks: 'KS2' } : s.k5 ? { ...s.k5, ks: 'A level' } : null;
 const headlineAdmission = s => s.adm?.find(entry => entry.entry === 'Year 7') ?? s.adm?.[0];
+const CATCH_ENTRY = { p: 'Reception', s: 'Year 7' };
+const catchmentEntry = s => {
+  if (!s.cat) return null;
+  const preferSecondary = ['Secondary', 'All-through'].includes(s.ph) || (s.lo ?? 0) >= 9;
+  return (preferSecondary ? s.cat.s ?? s.cat.p : s.cat.p ?? s.cat.s) ?? null;
+};
+const median = values => { const v = [...values].sort((a, b) => a - b); const mid = v.length >> 1; return v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2; };
+const metresText = m => `${Number(m).toLocaleString('en-GB')} m (${(m / 1609.34).toFixed(m < 1609 ? 2 : 1)} mi)`;
+const pinMetres = s => state.pin ? distanceMiles(state.pin, s) * 1609.34 : null;
+const reach = (s, entry) => {
+  const from = pinMetres(s);
+  if (from == null || entry?.st !== 'dist') return null;
+  const inside = entry.r.filter(([, m]) => from <= m).length;
+  return inside === entry.r.length ? 'in' : inside ? 'some' : 'out';
+};
 const ageText = s => s.lo != null && s.hi != null ? `${s.lo}–${s.hi}` : '';
 const AGE_BANDS = { nursery: [0, 3], primary: [5, 10], secondary: [11, 15], sixth: [16, 18] };
 
@@ -63,11 +79,36 @@ const KEYS = {
       return pct >= 100 ? 1 : pct >= 80 ? 2 : pct >= 50 ? 3 : pct >= 25 ? 4 : 5;
     },
   },
+  catchment: {
+    get note() {
+      const boroughs = [...new Set((meta.catchment_sources || []).map(source => source.la))].sort();
+      const coverage = boroughs.length ? `So far: ${boroughs.join(', ')}.` : '';
+      return state.pin
+        ? `Is ${state.pin.label} within the furthest distance each school offered for September 2026? Straight-line distance from the pin, which is only approximate for a postcode. ${coverage}`
+        : `Furthest home-to-school distance offered for September 2026 (Reception or Year 7), from borough allocation reports. Search a postcode to check your address. ${coverage}`;
+    },
+    get items() {
+      const items = state.pin
+        ? [{ key: 11, label: 'Inside last year\'s distance' }, { key: 12, label: 'Inside for some bands or groups' }, { key: 13, label: 'Outside last year\'s distance' }]
+        : [{ key: 1, label: '2 km or more' }, { key: 2, label: '1 to 2 km' }, { key: 3, label: '500 m to 1 km' }, { key: 4, label: 'Under 500 m' }];
+      return [{ key: 7, label: 'Every applicant offered' }, ...items, { key: 8, label: 'Full before distance (faith, feeder etc.)' }, { key: 0, label: 'No catchment data yet' }]
+        .map(item => ({ ...item, colour: CATCHMENT_COLOURS[item.key] }));
+    },
+    of: s => {
+      const entry = catchmentEntry(s);
+      if (!entry) return 0;
+      if (entry.st === 'all') return 7;
+      if (entry.st === 'crit') return 8;
+      if (state.pin) return { in: 11, some: 12, out: 13 }[reach(s, entry)];
+      const m = median(entry.r.map(([, metres]) => metres));
+      return m >= 2000 ? 1 : m >= 1000 ? 2 : m >= 500 ? 3 : 4;
+    },
+  },
 };
 
 const state = {
   mode: 'phase',
-  hidden: { phase: new Set(), ofsted: new Set(), results: new Set(), admissions: new Set() },
+  hidden: { phase: new Set(), ofsted: new Set(), results: new Set(), admissions: new Set(), catchment: new Set() },
   la: '', sex: '', faith: '', sector: '', ages: '', sixth: false, selective: false,
   query: '', pin: null, selected: null, limit: 60,
 };
@@ -84,6 +125,7 @@ L.control.zoom({ position: 'bottomright' }).addTo(map);
 const renderer = L.canvas({ padding: 0.3, tolerance: 5 });
 const schoolLayer = L.layerGroup().addTo(map);
 const pinLayer = L.layerGroup().addTo(map);
+const catchmentLayer = L.layerGroup().addTo(map);
 const ring = L.circleMarker([0, 0], { radius: 13, color: '#d6127e', weight: 3, fill: false, interactive: false });
 let baseTiles, boroughLayer;
 
@@ -165,9 +207,19 @@ function admissionShort(s) {
   return a?.pct != null ? `${a.pct}% of first choices offered (${a.entry}, 2026)` : '';
 }
 
+function catchmentShort(s) {
+  const entry = catchmentEntry(s);
+  if (!entry) return '';
+  if (entry.st === 'all') return 'Every applicant offered a place (2026)';
+  if (entry.st === 'crit') return 'Full before distance was reached (2026)';
+  const distances = entry.r.map(([, m]) => m);
+  const text = distances.length === 1 ? metresText(distances[0]) : `${Math.min(...distances).toLocaleString('en-GB')} to ${Math.max(...distances).toLocaleString('en-GB')} m`;
+  return `Last distance offered (2026): ${text}`;
+}
+
 function tooltip(s) {
   const bits = [s.ph, s.la, s.sex !== 'Mixed' ? s.sex : '', s.faith ? 'Faith' : ''].filter(Boolean).join(' · ');
-  const extra = [resultShort(s), admissionShort(s)].filter(Boolean).map(line => '<br>' + esc(line)).join('');
+  const extra = [resultShort(s), admissionShort(s), catchmentShort(s)].filter(Boolean).map(line => '<br>' + esc(line)).join('');
   return `<b>${esc(s.n)}</b>${esc(bits)}<br>${esc(ofstedShort(s))}${extra}`;
 }
 
@@ -183,7 +235,7 @@ function refresh() {
   const anyFilter = filtered || state.pin;
   $('#reset').hidden = !anyFilter;
   const others = Object.keys(KEYS).filter(dim => dim !== state.mode && state.hidden[dim].size);
-  const names = { phase: 'type', ofsted: 'Ofsted', results: 'results', admissions: 'admissions' };
+  const names = { phase: 'type', ofsted: 'Ofsted', results: 'results', admissions: 'offers', catchment: 'catchment' };
   $('#other-filters').hidden = !others.length;
   $('#other-filters').textContent = others.length ? `Also filtering by ${others.map(dim => names[dim]).join(' and ')} (switch tabs to change).` : '';
 }
@@ -294,10 +346,35 @@ function ofstedHtml(s) {
   return out.join('');
 }
 
+function catchmentHtml(s, key) {
+  const entry = s.cat?.[key];
+  if (!entry) return '';
+  const source = meta.catchment_sources?.[entry.src];
+  const from = pinMetres(s);
+  const out = [];
+  if (entry.st === 'all') out.push('<p class="catch">Everyone who applied was offered a place here or at a school they ranked higher, so there was no distance cut-off.</p>');
+  if (entry.st === 'crit') out.push('<p class="catch">Places ran out before the distance criterion was reached, or no distance was published.</p>');
+  if (entry.st === 'dist') {
+    const status = m => from == null ? '' : `<em class="${from <= m ? 'in' : 'out'}">${from <= m ? 'Inside' : 'Outside'}</em>`;
+    if (entry.r.length === 1 && !entry.r[0][0]) {
+      out.push(`<div class="catch-big"><span>Last distance offered</span><b>${metresText(entry.r[0][1])}</b>${status(entry.r[0][1])}</div>`);
+    } else {
+      out.push('<ul class="grades rings">' + entry.r.map(([label, m]) =>
+        `<li><span>${esc(label || 'Last distance offered')}</span><em>${metresText(m)}</em>${status(m)}</li>`).join('') + '</ul>');
+    }
+  }
+  if (from != null && entry.st === 'dist') out.push(`<p class="note">${esc(state.pin.label)} is ${metresText(Math.round(from))} from the school in a straight line.</p>`);
+  if (entry.nt) out.push(`<p class="note">${esc(entry.nt)}</p>`);
+  if (source) out.push(`<p class="note src">Source: <a href="${esc(source.url)}" target="_blank" rel="noopener">${esc(source.la)} allocation report</a>${source.date ? `, offer day ${fmtDate(source.date)}` : ''}${source.meas ? `, ${esc(source.meas)} distance` : ''}.</p>`);
+  return `<div class="catchment">${out.join('')}</div>`;
+}
+
 function admissionsHtml(s) {
   if (s.ind) return '<p class="mute">Independent schools run their own admissions (usually assessments and interviews). Check the school\'s website for dates.</p>';
-  if (!s.adm?.length) return '<p class="mute">No admissions data for this school. Nursery, special and alternative provision places aren\'t allocated through the main admissions round.</p>';
-  const blocks = s.adm.map(a => {
+  const catchmentOnly = Object.keys(s.cat || {}).filter(key => !s.adm?.some(a => a.entry === CATCH_ENTRY[key]));
+  if (!s.adm?.length && !catchmentOnly.length) return '<p class="mute">No admissions data for this school. Nursery, special and alternative provision places aren\'t allocated through the main admissions round.</p>';
+  const extraBlocks = catchmentOnly.map(key => `<div class="ks"><h4>${CATCH_ENTRY[key]} entry</h4>${catchmentHtml(s, key)}</div>`);
+  const blocks = (s.adm || []).map(a => {
     const perPlace = a.places ? (a.first / a.places).toFixed(1) : null;
     const history = Object.entries(a.hist || {}).filter(([year]) => year !== '2026').map(([year, pct]) => `${year}: ${pct}%`).join(', ');
     return `<div class="ks"><h4>${esc(a.entry)} entry</h4>
@@ -307,9 +384,13 @@ function admissionsHtml(s) {
         <div><dt>Per place</dt><dd>${perPlace ?? '–'}</dd></div>
       </dl>
       ${bar('Families who put it first and got a place', a.pct, '%', null, 0, 100)}
-      <p class="note">${num(a.any)} families named it as any of their choices.${history ? ` First choices offered in earlier years: ${esc(history)}.` : ''}</p></div>`;
+      <p class="note">${num(a.any)} families named it as any of their choices.${history ? ` First choices offered in earlier years: ${esc(history)}.` : ''}</p>
+      ${catchmentHtml(s, a.entry === 'Reception' ? 'p' : a.entry === 'Year 7' ? 's' : '')}</div>`;
   });
-  return blocks.join('') + `<p class="note">Most London schools offer places by priority group (children in care, siblings, faith or banding where they apply), then by straight-line distance. The resulting "catchment" changes every year; the ${esc(s.la)} admissions brochure lists each school's last distance offered.</p>`;
+  const general = s.cat
+    ? 'Priority groups (children in care, siblings, faith or feeder schools where they apply) come first; the remaining places go by distance. The cut-off moves every year with the number and location of applicants.'
+    : `Most London schools offer places by priority group (children in care, siblings, faith or banding where they apply), then by distance. The resulting "catchment" changes every year. Distances for ${esc(s.la)} haven't been added yet; its admissions brochure lists each school's last distance offered.`;
+  return blocks.join('') + extraBlocks.join('') + `<p class="note">${general}</p>`;
 }
 
 function cardHtml(s) {
@@ -358,6 +439,31 @@ function cardHtml(s) {
     </div>`;
 }
 
+function drawCatchment(s) {
+  catchmentLayer.clearLayers();
+  const entries = ['p', 's'].map(key => s.cat?.[key]).filter(entry => entry?.st === 'dist');
+  if (!entries.length) return null;
+  const preferred = catchmentEntry(s);
+  let largest = 0;
+  for (const entry of entries) {
+    const main = entry === preferred;
+    for (const [label, metres] of entry.r) {
+      largest = Math.max(largest, metres);
+      const single = entry.r.length === 1 && entries.length === 1;
+      L.circle([s.lat, s.lon], {
+        radius: metres, color: '#d6127e', weight: main ? 2 : 1.5, opacity: main ? 0.9 : 0.6,
+        dashArray: single ? null : main ? '8 5' : '2 5', fill: single, fillOpacity: 0.07, interactive: false,
+      }).addTo(catchmentLayer);
+      const tag = [entries.length > 1 ? (entry === s.cat.p ? 'Reception' : 'Year 7') : '', label].filter(Boolean).join(': ');
+      L.marker([s.lat + metres / 111320, s.lon], {
+        interactive: false, keyboard: false,
+        icon: L.divIcon({ className: 'ring-label', html: `<span>${esc(tag ? tag + ' ' : '')}${Number(metres).toLocaleString('en-GB')} m</span>`, iconSize: null }),
+      }).addTo(catchmentLayer);
+    }
+  }
+  return L.latLng(s.lat, s.lon).toBounds(largest * 2.1);
+}
+
 function select(s, { fly = true } = {}) {
   state.selected = s;
   const card = $('#card');
@@ -365,7 +471,10 @@ function select(s, { fly = true } = {}) {
   card.hidden = false;
   card.scrollTop = 0;
   ring.setLatLng([s.lat, s.lon]).addTo(map);
-  if (fly) map.flyTo([s.lat, s.lon], Math.max(map.getZoom(), 14), { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 0.8 });
+  const bounds = drawCatchment(s);
+  const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 0.8;
+  if (fly && bounds) map.flyToBounds(bounds, { maxZoom: 16, duration, paddingTopLeft: [20, 20], paddingBottomRight: [matchMedia('(max-width: 760px)').matches ? 20 : 430, 20] });
+  else if (fly) map.flyTo([s.lat, s.lon], Math.max(map.getZoom(), 14), { duration });
   if (matchMedia('(max-width: 760px)').matches) window.scrollTo({ top: 0, behavior: 'smooth' });
   history.replaceState(null, '', '#' + s.id);
 }
@@ -374,6 +483,7 @@ function closeCard() {
   state.selected = null;
   $('#card').hidden = true;
   ring.remove();
+  catchmentLayer.clearLayers();
   history.replaceState(null, '', location.pathname + location.search);
 }
 
@@ -387,14 +497,20 @@ function setPin(lat, lon, label) {
   $('#pin-line').hidden = false;
   $('#pin-line').innerHTML = `<span>Sorted by distance from <b>${esc(label)}</b> (dashed ring: 1 mile)</span><button type="button" class="link-btn" data-clear-pin>Clear</button>`;
   state.limit = 60;
+  state.hidden.catchment.clear();
+  restyle();
   refresh();
+  if (state.selected) $('#card').innerHTML = cardHtml(state.selected);
 }
 
 function clearPin() {
   state.pin = null;
   pinLayer.clearLayers();
   $('#pin-line').hidden = true;
+  state.hidden.catchment.clear();
+  restyle();
   refresh();
+  if (state.selected) $('#card').innerHTML = cardHtml(state.selected);
 }
 
 async function lookupPostcode(text) {
@@ -416,6 +532,15 @@ async function lookupPostcode(text) {
   }
 }
 
+function catchmentSourcesHtml() {
+  const byBorough = new Map();
+  for (const source of meta.catchment_sources || []) {
+    if (!byBorough.has(source.la)) byBorough.set(source.la, []);
+    byBorough.get(source.la).push(`<a href="${esc(source.url)}" target="_blank" rel="noopener">${source.ph === 'primary' ? 'Reception' : 'Year 7'} ${esc(source.y)}</a>`);
+  }
+  return byBorough.size ? 'So far: ' + [...byBorough].map(([la, links]) => `${esc(la)} (${links.join(', ')})`).join('; ') + '.' : '';
+}
+
 function about() {
   return `
     <p>Every open school in the 33 London boroughs: state-funded academies, free schools, maintained, special and alternative provision schools, plus independent (fee-paying) and independent special schools.</p>
@@ -426,6 +551,7 @@ function about() {
       <li>Independent schools: Ofsted <a href="https://www.gov.uk/government/statistical-data-sets/non-association-independent-schools-inspections-and-outcomes-management-information" target="_blank" rel="noopener">non-association independent schools data</a>. Schools in ISI associations are inspected by the <a href="https://www.isi.net/" target="_blank" rel="noopener">Independent Schools Inspectorate</a>, which gives no grades.</li>
       <li>Exam results: DfE via <a href="https://explore-education-statistics.service.gov.uk/" target="_blank" rel="noopener">Explore education statistics</a>. KS2 ${esc(meta.ks2?.year)}, GCSE ${esc(meta.ks4?.year)}, A level ${esc(meta.ks5?.year)}.</li>
       <li>Admissions: DfE <a href="https://explore-education-statistics.service.gov.uk/find-statistics/primary-and-secondary-school-applications-and-offers" target="_blank" rel="noopener">primary and secondary school applications and offers</a>, September ${esc(meta.offers)} entry, school level.</li>
+      <li>Catchment distances (last distance offered): borough allocation reports, transcribed by hand. ${catchmentSourcesHtml()}</li>
       <li>Photos: Wikimedia Commons via Wikidata, where one exists. Each is credited on its card.</li>
       <li>Map: OpenFreeMap, &copy; OpenMapTiles, &copy; OpenStreetMap contributors. Borough outlines: ONS. Postcode search: postcodes.io.</li>
     </ul>
@@ -435,7 +561,8 @@ function about() {
       <li>Inspections from September 2024 to November 2025 gave no overall grade either; those schools are coloured by their middle sub-grade.</li>
       <li>Progress 8 isn't published for 2024/25 or 2025/26, so GCSE results show attainment only. KS2 progress scores aren't available for 2025.</li>
       <li>Medians and ranks compare mainstream state schools only. Independent schools' GCSE scores are left out because IGCSEs don't count in DfE measures.</li>
-      <li>"First choices offered" is the share of families who ranked the school first and got a place there. Below 100% means the school was oversubscribed with first choices. Distance-based catchments aren't published centrally; borough admissions brochures list each school's last distance offered.</li>
+      <li>"First choices offered" is the share of families who ranked the school first and got a place there. Below 100% means the school was oversubscribed with first choices.</li>
+      <li>"Last distance offered" is how far away (usually in a straight line) the last child offered a place under the distance criterion lived, on national offer day. It is not a fixed catchment: it moves every year, and siblings, faith and other priority groups come first. Schools with banding or feeder schools have one distance per band or group.</li>
       <li>Raw attainment reflects intake as well as teaching. Free school meals % gives some context.</li>
     </ul>
     <p>Built ${esc(fmtDate(meta.built))}. Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">Open Government Licence v3.0</a>.</p>`;

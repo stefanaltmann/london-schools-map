@@ -1,4 +1,5 @@
 """Join GIAS, Ofsted, DfE performance data and Wikidata photos into site/data/schools.json."""
+import csv
 import glob
 import json
 import shutil
@@ -12,6 +13,7 @@ import requests
 from pyproj import Transformer
 
 RAW = Path(sys.argv[1] if len(sys.argv) > 1 else "data/raw")
+CATCHMENTS = Path(__file__).resolve().parent.parent / "data" / "catchments"
 OUT = Path(sys.argv[2] if len(sys.argv) > 2 else "site/data")
 HEADERS = {"User-Agent": "london-schools-map/0.1 (personal non-commercial map)"}
 
@@ -252,6 +254,46 @@ def load_offers():
     return records, f"{latest_year[:4]}"
 
 
+def load_catchments(urns):
+    with open(CATCHMENTS / "sources.csv", newline="") as handle:
+        source_rows = list(csv.DictReader(handle))
+    sources, source_index = [], {}
+    for row in source_rows:
+        source_index[(row["borough"], row["phase"])] = len(sources)
+        sources.append(compact({"la": row["borough"], "ph": row["phase"], "y": row["year"], "date": row["offer_date"], "meas": row["measure"] or None, "title": row["title"], "url": row["url"]}))
+
+    records, problems = {}, []
+    for path in sorted(CATCHMENTS.glob("*.csv")):
+        if path.name == "sources.csv":
+            continue
+        borough = next((b for b, _ in source_index if b.lower().replace(" ", "-") == path.stem), None)
+        with open(path, newline="") as handle:
+            for line, row in enumerate(csv.DictReader(handle), start=2):
+                where = f"{path.name}:{line} {row['school']}"
+                if (borough, row["phase"]) not in source_index:
+                    problems.append(f"{where}: no source for {borough} {row['phase']}")
+                    continue
+                if not row["urn"].isdigit() or int(row["urn"]) not in urns:
+                    problems.append(f"{where}: URN {row['urn']!r} not in the school set")
+                    continue
+                rings = []
+                for part in filter(None, row["rings"].split("|")):
+                    label, _, metres = part.rpartition(":")
+                    rings.append([label.strip(), int(metres)])
+                if row["status"] not in ("all", "dist", "crit") or (row["status"] == "dist") != bool(rings):
+                    problems.append(f"{where}: status {row['status']!r} with rings {row['rings']!r}")
+                    continue
+                phase_key = "p" if row["phase"] == "primary" else "s"
+                entry = records.setdefault(int(row["urn"]), {})
+                if phase_key in entry:
+                    problems.append(f"{where}: duplicate {row['phase']} row")
+                entry[phase_key] = compact({"st": row["status"], "r": rings, "nt": row["note"] or None, "src": source_index[(borough, row["phase"])]})
+    if problems:
+        raise SystemExit("catchment data problems:\n" + "\n".join(problems))
+    print("catchments:", sum(len(v) for v in records.values()), "entries for", len(records), "schools from", len(sources), "sources")
+    return records, sources
+
+
 def load_ks2():
     ks2 = pd.read_csv(RAW / "ks2.csv", dtype=str, low_memory=False)
     year = ks2.time_period.max()
@@ -389,6 +431,7 @@ def main():
     ks5, ks5_year = load_ks5()
     offers, offers_year = load_offers()
     photos = load_photos(urns)
+    catchments, catchment_sources = load_catchments(urns)
 
     def benchmarks(frame, columns):
         england = frame[frame.index.isin(mainstream)]
@@ -446,6 +489,8 @@ def main():
             record["of"] = ofsted[urn]
         if urn in offers:
             record["adm"] = offers[urn]
+        if urn in catchments:
+            record["cat"] = catchments[urn]
         if urn in london_ks2.index and london_ks2.loc[urn].notna().any():
             record["k2"] = compact(london_ks2.loc[urn].to_dict())
             if urn in ks2_quintile.index:
@@ -470,6 +515,7 @@ def main():
         "ks4": {"year": ks4_year, "bench": benchmarks(ks4, ["att8", "em5", "em4", "ebacc"])},
         "ks5": {"year": ks5_year, "bench": benchmarks(ks5, ["aps", "aab"])},
         "offers": offers_year,
+        "catchment_sources": catchment_sources,
         "independent_ofsted": "Non-association independent schools: most recent inspections as at 31 July 2026",
     }
     OUT.mkdir(parents=True, exist_ok=True)

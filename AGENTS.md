@@ -64,6 +64,8 @@ Preview: `cd site && python3 -m http.server 8765` then open http://127.0.0.1:876
 - Repo-local git `user.email` is the GitHub noreply address, which keeps the personal email out of public commits. Keep it that way.
 - A claude.ai artifact can't host this: its CSP blocks remote tiles, remote images and fetch to postcodes.io
 - Ofsted's new report cards (Nov 2025 onward) have no overall grade. The map colours them by their median area grade. Inspections from Sept 2024 to Nov 2025 have "Not judged" overall and are coloured by their median sub-grade. Legacy grade 3 (RI) shares a colour bucket with "Needs attention".
+- A level (16 to 18): the Nov 2026 "16 to 19 performance" release has 2025/26 only at national/regional/LA level; the school-level dataset still ends at 2024/25. Re-run fetch when DfE adds 2025/26 school-level data.
+- Catchments: `data/catchments/<borough>.csv` + `sources.csv`, hand-transcribed from borough allocation PDFs (format in `data/catchments/README.md`). `scripts/pdf_text.py` dumps PDF text/tables; `scripts/match_catchments.py <raw> <csv> [--write] [--accept]` fills URNs (review every `??` line). Raw PDFs go in `data/raw/catchments/<borough>/`. Some council sites (Camden) 403 scripted downloads: ask the user to download, don't work around it.
 - KS4 2025/26 is provisional, and Progress 8 isn't published for 2024/25 or 2025/26. KS2 2025/26 school-level data wasn't out as of Dec 2026 (latest is 2024/25), and KS2 has no progress measure.
 - Benchmarks (medians) and quintile ranks use mainstream state schools only (no special schools, AP or independents)
 - Independents: KS4 hidden on purpose (IGCSEs are excluded from DfE measures, so A8 understates). A level shown. No admissions data (not in the coordinated round).
