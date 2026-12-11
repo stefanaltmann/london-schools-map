@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>London schools map</title>
-<meta name="description" content="Interactive map of every state-funded and independent school in Greater London with Ofsted inspection outcomes, exam results, contact details and photos. Search by school name or postcode, filter by phase, borough, gender, faith and Ofsted grade.">
+<meta name="description" content="Interactive map of every state-funded and independent school in Greater London with Ofsted inspection outcomes, exam results, Progress 8, admissions, catchments, contact details and photos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
@@ -15,7 +15,10 @@
 <body>
 <aside id="panel">
   <header class="head">
-    <h1>London schools</h1>
+    <div class="head-row">
+      <h1>London schools</h1>
+      <button type="button" id="theme-toggle" class="icon-btn" title="Switch light or dark theme" aria-label="Switch light or dark theme">Auto</button>
+    </div>
     <p id="count" class="mute">Loading schools…</p>
   </header>
 
@@ -25,45 +28,88 @@
     <button type="button" id="near-me" title="Schools near my location">Near me</button>
   </form>
   <p id="search-hint" class="hint" hidden></p>
-  <p id="pin-line" class="pin-line" hidden></p>
+  <div id="pin-box" class="pin-box" hidden>
+    <p id="pin-line" class="pin-line"></p>
+    <div class="pin-chips" role="group" aria-label="Distance and catchment filters">
+      <button type="button" class="chip" data-rad="">Any dist</button>
+      <button type="button" class="chip" data-rad="1">≤ 1 mi</button>
+      <button type="button" class="chip" data-rad="2">≤ 2 mi</button>
+      <button type="button" class="chip" id="f-incatch">In catchment</button>
+      <button type="button" class="chip" id="f-rings">Nearby rings</button>
+    </div>
+  </div>
 
   <section class="block">
     <div class="seg" role="tablist" aria-label="Colour schools by">
-      <button type="button" data-mode="phase" class="on">Type</button>
-      <button type="button" data-mode="ofsted">Ofsted</button>
-      <button type="button" data-mode="results">Results</button>
-      <button type="button" data-mode="admissions">Offers</button>
-      <button type="button" data-mode="catchment">Catchment</button>
+      <button type="button" role="tab" aria-selected="true" data-mode="phase" class="on">Type</button>
+      <button type="button" role="tab" aria-selected="false" data-mode="ofsted">Ofsted</button>
+      <button type="button" role="tab" aria-selected="false" data-mode="results">Results</button>
+      <button type="button" role="tab" aria-selected="false" data-mode="admissions">Offers</button>
+      <button type="button" role="tab" aria-selected="false" data-mode="catchment">Catchment</button>
     </div>
     <p id="legend-note" class="mute small"></p>
     <ul id="legend" class="legend"></ul>
     <p id="other-filters" class="hint" hidden></p>
   </section>
 
-  <section class="block filters">
-    <label>Borough
-      <select id="f-la"><option value="">All 33 boroughs</option></select>
-    </label>
-    <label>Sector
-      <select id="f-sector"><option value="">State and independent</option><option value="state">State-funded only</option><option value="ind">Independent only</option></select>
-    </label>
-    <label>Ages taught
-      <select id="f-ages"><option value="">Any</option><option value="nursery">Nursery (under 4)</option><option value="primary">Primary (5 to 10)</option><option value="secondary">Secondary (11 to 15)</option><option value="sixth">Sixth form (16 to 18)</option></select>
-    </label>
-    <label>Pupils
-      <select id="f-sex"><option value="">Any</option><option>Mixed</option><option>Girls</option><option>Boys</option></select>
-    </label>
-    <label>Faith
-      <select id="f-faith"><option value="">Any</option><option value="none">No religious character</option><option value="any">Faith school</option></select>
-    </label>
-    <div class="checks">
-      <label class="check"><input type="checkbox" id="f-sixth"> Has a sixth form</label>
-      <label class="check"><input type="checkbox" id="f-sel"> Selective (grammar)</label>
+  <section class="block filters-wrap">
+    <div class="filters">
+      <label>Ages taught
+        <select id="f-ages"><option value="">Any age</option><option value="nursery">Nursery (ages 2–4)</option><option value="primary">Primary (5–10)</option><option value="secondary">Secondary (11–15)</option><option value="sixth">Sixth form (16–18)</option></select>
+      </label>
+      <label>Borough
+        <select id="f-la"><option value="">All 33 boroughs</option></select>
+      </label>
     </div>
-    <button type="button" id="reset" class="link-btn" hidden>Clear all filters</button>
+    <div class="filter-bar">
+      <button type="button" id="more-filters-btn" class="chip" aria-expanded="false" aria-controls="more-filters">More filters</button>
+      <button type="button" id="reset" class="link-btn" hidden>Clear all filters</button>
+    </div>
+    <div id="more-filters" class="filters" hidden>
+      <label>Sector
+        <select id="f-sector"><option value="">State &amp; independent</option><option value="state">State-funded only</option><option value="ind">Independent only</option></select>
+      </label>
+      <label>Pupils
+        <select id="f-sex"><option value="">Any</option><option>Mixed</option><option>Girls</option><option>Boys</option></select>
+      </label>
+      <label class="full">Faith
+        <select id="f-faith">
+          <option value="">Any</option>
+          <option value="none">No religious character</option>
+          <option value="any">Any faith school</option>
+          <option value="cofe">Church of England</option>
+          <option value="rc">Roman Catholic</option>
+          <option value="jewish">Jewish</option>
+          <option value="muslim">Muslim</option>
+          <option value="christian">Christian (other)</option>
+          <option value="other">Sikh, Hindu &amp; other</option>
+        </select>
+      </label>
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="f-sixth"> Has sixth form</label>
+        <label class="check"><input type="checkbox" id="f-nur"> Has nursery class</label>
+        <label class="check"><input type="checkbox" id="f-sel"> Selective (grammar)</label>
+        <label class="check"><input type="checkbox" id="f-sen"> SEN unit / resourced</label>
+      </div>
+    </div>
   </section>
 
   <section class="block">
+    <div class="list-head">
+      <label class="sort-wrap">
+        <span class="sr">Sort schools by</span>
+        <select id="sort">
+          <option value="name">Sort: Name (A–Z)</option>
+          <option value="dist" hidden>Sort: Nearest first</option>
+          <option value="results">Sort: Best results</option>
+          <option value="offers">Sort: Lowest offer rate</option>
+          <option value="catchment">Sort: Widest catchment</option>
+          <option value="size">Sort: Largest roll</option>
+          <option value="fsm">Sort: Lowest FSM %</option>
+        </select>
+      </label>
+      <button type="button" id="open-table" class="chip">Table view</button>
+    </div>
     <ul id="list" class="list"></ul>
   </section>
 
@@ -75,8 +121,29 @@
 
 <main id="stage">
   <div id="map" aria-label="Map of London schools"></div>
+  <div class="map-controls">
+    <button type="button" id="tfl-toggle" class="map-pill on" aria-pressed="true" title="Show or hide Tube, Elizabeth line, Overground, DLR, Tram and National Rail stations">
+      <span class="roundel" aria-hidden="true"></span>Stations
+    </button>
+    <div id="tfl-key" class="tfl-key">
+      <span><i style="border-color:#dc241f"></i>Tube</span>
+      <span><i style="border-color:#6950a1"></i>Elizabeth</span>
+      <span><i style="border-color:#ef7b10"></i>Overground</span>
+      <span><i style="border-color:#00a4a7"></i>DLR</span>
+      <span><i style="border-color:#84b817"></i>Tram</span>
+      <span><i style="border-color:#1d3c6a"></i>National Rail</span>
+    </div>
+  </div>
+  <div id="shortlist-bar" class="shortlist-bar" hidden>
+    <span id="shortlist-label"></span>
+    <button type="button" id="open-compare" class="primary-chip">Compare</button>
+    <button type="button" id="clear-shortlist" class="link-btn">Clear</button>
+  </div>
 </main>
 <article id="card" hidden aria-live="polite"></article>
+<div id="modal-backdrop" class="modal-backdrop" hidden>
+  <section id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"></section>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>

@@ -33,6 +33,10 @@ OFSTED_INDEPENDENT_PAGE = "government/statistical-data-sets/non-association-inde
 OFFERS_RELEASE_PAGE = "https://explore-education-statistics.service.gov.uk/find-statistics/primary-and-secondary-school-applications-and-offers"
 BROWSER_HEADERS = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0 Safari/537.36"}
 
+TFL_MODES = "tube,dlr,overground,elizabeth-line,tram,national-rail"
+TFL_LINES_URL = f"https://api.tfl.gov.uk/Line/Mode/{TFL_MODES}"
+LONDON_BBOX = (51.24, 51.72, -0.58, 0.36)
+
 BOROUGHS_URL = (
     "https://services1.arcgis.com/ESMARspQHYMw9BZ9/ArcGIS/rest/services/"
     "Local_Authority_Districts_May_2026_Boundaries_UK_BGC/FeatureServer/0/query"
@@ -51,6 +55,16 @@ def fetch_gias():
         subprocess.run([sys.executable, "-I", str(SCRIPTS / "fetch_gias.py"), str(RAW), tag], check=True)
 
 
+def _as_at(title):
+    match = re.search(r"as at (\d+) (\w+) (\d{4})", title, re.IGNORECASE)
+    if not match:
+        return (0, 0, 0)
+    day, month, year = match.groups()
+    months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+    month_number = months.index(month[:3].lower()) + 1 if month[:3].lower() in months else 0
+    return (int(year), month_number, int(day))
+
+
 def fetch_ofsted():
     content = requests.get(f"https://www.gov.uk/api/content/{OFSTED_PAGE}", headers=HEADERS, timeout=60).json()
     latest_files = [
@@ -58,13 +72,7 @@ def fetch_ofsted():
         if "latest inspections as at" in a["title"] and a["url"].endswith(".csv")
     ]
     # Attachments are listed oldest-first within each year block, so pick by the date in the title.
-    def as_at(title):
-        match = re.search(r"as at (\d+) (\w+) (\d{4})", title)
-        day, month, year = match.groups()
-        month_number = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].index(month[:3].lower()) + 1
-        return (int(year), month_number, int(day))
-
-    newest = max(latest_files, key=lambda a: as_at(a["title"]))
+    newest = max(latest_files, key=lambda a: _as_at(a["title"]))
     legacy = next(a for a in latest_files if OFSTED_LEGACY_TITLE.lower() in a["title"].lower())
     for attachment, name in [(newest, "ofsted_latest.csv"), (legacy, "ofsted_legacy_2024-08-31.csv")]:
         print("ofsted:", attachment["title"])
@@ -74,9 +82,11 @@ def fetch_ofsted():
 
 def fetch_ofsted_independent():
     content = requests.get(f"https://www.gov.uk/api/content/{OFSTED_INDEPENDENT_PAGE}", headers=HEADERS, timeout=60).json()
-    newest = [a for a in content["details"]["attachments"] if "most recent inspections data" in a["title"] and a["url"].endswith(".csv")][-1]
+    candidates = [a for a in content["details"]["attachments"] if "most recent inspections data" in a["title"].lower() and a["url"].endswith(".csv")]
+    newest = max(candidates, key=lambda a: _as_at(a["title"]))
     print("ofsted independent:", newest["title"])
     (RAW / "ofsted_independent_latest.csv").write_bytes(requests.get(newest["url"], headers=HEADERS, timeout=300).content)
+    (RAW / "ofsted_independent_latest.title.txt").write_text(newest["title"])
 
 
 def fetch_offers():
@@ -134,6 +144,43 @@ def fetch_boroughs():
     (RAW / "london_boroughs.geojson").write_text(response.text)
 
 
+def fetch_tfl_stations():
+    lines = requests.get(TFL_LINES_URL, headers=HEADERS, timeout=60)
+    lines.raise_for_status()
+    min_lat, max_lat, min_lon, max_lon = LONDON_BBOX
+    stations = {}
+    for line in lines.json():
+        line_id, line_name, mode = line["id"], line["name"], line["modeName"]
+        resp = requests.get(f"https://api.tfl.gov.uk/Line/{line_id}/StopPoints", headers=HEADERS, timeout=60)
+        if resp.status_code != 200:
+            print("skip line:", line_id, resp.status_code)
+            continue
+        for sp in resp.json():
+            lat, lon = sp.get("lat"), sp.get("lon")
+            if lat is None or lon is None or not (min_lat <= lat <= max_lat and min_lon <= lon <= max_lon):
+                continue
+            sid = sp.get("hubNaptanCode") or sp["naptanId"]
+            entry = stations.setdefault(
+                sid,
+                {
+                    "id": sid,
+                    "name": sp["commonName"],
+                    "lat": lat,
+                    "lon": lon,
+                    "modes": set(),
+                    "lines": set(),
+                },
+            )
+            entry["modes"].add(mode)
+            entry["lines"].add(line_name)
+    out = [
+        {**v, "modes": sorted(v["modes"]), "lines": sorted(v["lines"])}
+        for v in stations.values()
+    ]
+    (RAW / "tfl_stations.json").write_text(json.dumps(out, ensure_ascii=False, indent=1))
+    print("tfl + rail stations:", len(out))
+
+
 if __name__ == "__main__":
     RAW.mkdir(parents=True, exist_ok=True)
     fetch_gias()
@@ -143,4 +190,5 @@ if __name__ == "__main__":
     fetch_performance()
     fetch_wikidata()
     fetch_boroughs()
+    fetch_tfl_stations()
     print("done")
