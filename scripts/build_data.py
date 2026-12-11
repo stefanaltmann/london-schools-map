@@ -347,9 +347,8 @@ def load_catchments(urns):
             for line, row in enumerate(csv.DictReader(handle), start=2):
                 where = f"{path.name}:{line} {row['school']}"
                 row_year = (row.get("year") or "").strip()
-                if row_year:
-                    src_idx = source_index.get((borough, row["phase"], row_year))
-                else:
+                src_idx = source_index.get((borough, row["phase"], row_year)) if row_year else None
+                if src_idx is None:
                     src_idx = latest_source_by_bp.get((borough, row["phase"]))
                 if src_idx is None:
                     problems.append(f"{where}: no source for {borough} {row['phase']} {row_year}")
@@ -365,7 +364,7 @@ def load_catchments(urns):
                     problems.append(f"{where}: status {row['status']!r} with rings {row['rings']!r}")
                     continue
                 phase_key = "p" if row["phase"] == "primary" else "s"
-                yr = sources[src_idx]["y"]
+                yr = row_year or sources[src_idx]["y"]
                 bucket = raw_entries.setdefault((int(row["urn"]), phase_key), {})
                 if yr in bucket:
                     problems.append(f"{where}: duplicate {row['phase']} {yr} row")
