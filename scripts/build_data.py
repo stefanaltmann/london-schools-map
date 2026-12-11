@@ -199,7 +199,38 @@ def load_schools():
     print("schools:", len(schools), "without coordinates:", schools.lat.isna().sum())
     schools = schools.dropna(subset=["lat"]).copy()
     spread_collisions(schools)
-    return schools, mainstream
+    la_code = pd.to_numeric(schools["LA (code)"], errors="coerce")
+    est_num = pd.to_numeric(schools["EstablishmentNumber"], errors="coerce")
+    valid_le = la_code.notna() & est_num.notna()
+    schools.loc[valid_le, "laestab"] = (
+        la_code.loc[valid_le].astype(int).astype(str).str.zfill(3)
+        + est_num.loc[valid_le].astype(int).astype(str).str.zfill(4)
+    )
+    le_counts = schools["laestab"].value_counts()
+    unique_le = schools[schools["laestab"].isin(le_counts[le_counts == 1].index)]
+    urn_by_laestab = dict(zip(unique_le["laestab"], unique_le["URN"].astype(int).astype(str)))
+    return schools, mainstream, urn_by_laestab
+
+
+def remap_predecessor_urns(df, urn_by_laestab, active_urns, value_col=None, group_cols=()):
+    """Map predecessor school_urn rows (e.g. pre-academy conversion) to current open URN via school_laestab."""
+    if not urn_by_laestab or "school_laestab" not in df.columns:
+        return df
+    df = df.copy()
+    urn = df["school_urn"].astype(str)
+    laestab = df["school_laestab"].astype(str).str.replace(r"\.0$", "", regex=True)
+    target = laestab.map(urn_by_laestab)
+    needs = ~urn.isin(active_urns) & target.notna()
+    if not needs.any():
+        return df
+    df.loc[needs, "school_urn"] = target.loc[needs]
+    if value_col is not None:
+        df["_has_val"] = number(df[value_col]).notna()
+        df["_is_orig"] = ~needs
+        df = df.sort_values(["_has_val", "_is_orig"], ascending=False)
+        dedup_cols = list(group_cols) + ["school_urn"]
+        df = df.drop_duplicates(subset=dedup_cols, keep="first").drop(columns=["_has_val", "_is_orig"])
+    return df
 
 
 def parse_inspection(row, oeif_date_column, legacy=None):
@@ -287,7 +318,7 @@ def load_ofsted():
     return records, title, ind_title
 
 
-def load_offers():
+def load_offers(urn_by_laestab, active_urns):
     offers = pd.read_csv(latest_file("offers/AppsandOffers_*_SchoolLevel*.csv"), dtype=str, low_memory=False)
     offers = offers[offers.school_urn.str.isdigit().fillna(False)]
     numeric = [
@@ -301,7 +332,21 @@ def load_offers():
         offers[column] = number(offers[column])
     years = sorted(offers.time_period.unique())[-3:]
     latest_year = years[-1]
-    offers = offers[offers.time_period.isin(years)].groupby(["school_urn", "school_phase", "entry_year", "time_period"], as_index=False)[numeric].sum()
+    offers = offers[offers.time_period.isin(years)].copy()
+    # Remap predecessor URNs via school_laestab only when the current URN isn't already present for that period/entry.
+    existing_keys = set(zip(offers.school_urn, offers.entry_year, offers.time_period))
+    laestab = offers["school_laestab"].astype(str).str.replace(r"\.0$", "", regex=True)
+    target = laestab.map(urn_by_laestab)
+    needs = ~offers.school_urn.isin(active_urns) & target.notna()
+    remapped = 0
+    for idx in offers.index[needs]:
+        new_urn = target.at[idx]
+        if (new_urn, offers.at[idx, "entry_year"], offers.at[idx, "time_period"]) not in existing_keys:
+            offers.at[idx, "school_urn"] = new_urn
+            remapped += 1
+    if remapped:
+        print("offers remapped via LAESTAB:", remapped, "rows")
+    offers = offers.groupby(["school_urn", "school_phase", "entry_year", "time_period"], as_index=False)[numeric].sum()
     records = {}
     for (urn, phase, entry), group in offers.groupby(["school_urn", "school_phase", "entry_year"]):
         group = group.set_index("time_period")
@@ -383,17 +428,17 @@ def load_catchments(urns):
     return records, sources
 
 
-def load_ks2():
+def load_ks2(urn_by_laestab, active_urns):
     ks2 = pd.read_csv(RAW / "ks2.csv", dtype=str, low_memory=False)
     year = ks2.time_period.max()
     latest = ks2[ks2.time_period == year]
     total = latest[latest.breakdown == "Total"]
-    rwm = total[total.subject == "Reading, writing and maths"].set_index("school_urn")
-    reading = total[total.subject == "Reading"].set_index("school_urn")
-    maths = total[total.subject == "Maths"].set_index("school_urn")
-    three_year = latest[(latest.breakdown == "3 year average") & (latest.subject == "Reading, writing and maths")].set_index("school_urn")
-    disadv = latest[(latest.breakdown == "Disadvantaged") & (latest.subject == "Reading, writing and maths")].set_index("school_urn")
-    non_disadv = latest[(latest.breakdown == "Not known to be disadvantaged") & (latest.subject == "Reading, writing and maths")].set_index("school_urn")
+    rwm = remap_predecessor_urns(total[total.subject == "Reading, writing and maths"], urn_by_laestab, active_urns, "expected_standard_pupil_percent").set_index("school_urn")
+    reading = remap_predecessor_urns(total[total.subject == "Reading"], urn_by_laestab, active_urns, "average_scaled_score").set_index("school_urn")
+    maths = remap_predecessor_urns(total[total.subject == "Maths"], urn_by_laestab, active_urns, "average_scaled_score").set_index("school_urn")
+    three_year = remap_predecessor_urns(latest[(latest.breakdown == "3 year average") & (latest.subject == "Reading, writing and maths")], urn_by_laestab, active_urns, "expected_standard_pupil_percent").set_index("school_urn")
+    disadv = remap_predecessor_urns(latest[(latest.breakdown == "Disadvantaged") & (latest.subject == "Reading, writing and maths")], urn_by_laestab, active_urns, "expected_standard_pupil_percent").set_index("school_urn")
+    non_disadv = remap_predecessor_urns(latest[(latest.breakdown == "Not known to be disadvantaged") & (latest.subject == "Reading, writing and maths")], urn_by_laestab, active_urns, "expected_standard_pupil_percent").set_index("school_urn")
     frame = pd.DataFrame(
         {
             "exp": number(rwm.expected_standard_pupil_percent),
@@ -409,28 +454,29 @@ def load_ks2():
     return frame, f"{year[:4]}/{year[4:]}"
 
 
-def load_ks4():
+def load_ks4(urn_by_laestab, active_urns):
     ks4 = pd.read_csv(RAW / "ks4.csv", dtype=str, low_memory=False)
     ks4 = ks4[ks4.establishment_type_group != "Independent schools"]
     year = ks4.time_period.max()
     total = ks4[ks4.breakdown == "Total"]
-    latest = total[total.time_period == year].set_index("school_urn")
+    latest = remap_predecessor_urns(total[total.time_period == year], urn_by_laestab, active_urns, "attainment8_average").set_index("school_urn")
 
     # Latest Progress 8 (2023/24 is the last published year while P8 is paused for 2024/25–2025/26).
     total_p8 = total.assign(_p8=number(total.progress8_average))
     p8_years = sorted(total_p8.loc[total_p8._p8.notna(), "time_period"].unique())
     p8_year = p8_years[-1] if p8_years else None
-    p8_series = total_p8[total_p8.time_period == p8_year].set_index("school_urn")._p8 if p8_year else pd.Series(dtype=float)
+    p8_df = remap_predecessor_urns(total_p8[total_p8.time_period == p8_year], urn_by_laestab, active_urns, "progress8_average") if p8_year else None
+    p8_series = p8_df.set_index("school_urn")._p8 if p8_df is not None else pd.Series(dtype=float)
 
     # Disadvantaged vs non-disadvantaged Attainment 8 for latest year.
     dis_latest = ks4[(ks4.time_period == year) & (ks4.breakdown_topic == "Disadvantage status")]
-    d_att8 = number(dis_latest[dis_latest.breakdown == "Disadvantaged"].set_index("school_urn").attainment8_average)
-    nd_att8 = number(dis_latest[dis_latest.breakdown == "Not known to be disadvantaged"].set_index("school_urn").attainment8_average)
+    d_att8 = number(remap_predecessor_urns(dis_latest[dis_latest.breakdown == "Disadvantaged"], urn_by_laestab, active_urns, "attainment8_average").set_index("school_urn").attainment8_average)
+    nd_att8 = number(remap_predecessor_urns(dis_latest[dis_latest.breakdown == "Not known to be disadvantaged"], urn_by_laestab, active_urns, "attainment8_average").set_index("school_urn").attainment8_average)
 
     # Earlier years' Attainment 8 for trajectory context.
     prev_years = sorted(y for y in total.time_period.unique() if y < year)[-2:]
     prev_att8 = {
-        f"{y[:4]}/{y[4:]}": number(total[total.time_period == y].set_index("school_urn").attainment8_average)
+        f"{y[:4]}/{y[4:]}": number(remap_predecessor_urns(total[total.time_period == y], urn_by_laestab, active_urns, "attainment8_average").set_index("school_urn").attainment8_average)
         for y in prev_years
     }
 
@@ -457,12 +503,12 @@ def load_ks4():
     return frame, f"{year[:4]}/{year[4:]} ({version})", p8_label, hist
 
 
-def load_ks5():
+def load_ks5(urn_by_laestab, active_urns):
     ks5 = pd.read_csv(RAW / "ks5.csv", dtype=str, low_memory=False)
     year = ks5.time_period.max()
     latest = ks5[(ks5.time_period == year) & (ks5.disadvantage_status == "Total")]
-    alevel = latest[latest.exam_cohort == "A level"].set_index("school_urn")
-    voc = latest[latest.exam_cohort == "Applied general"].set_index("school_urn")
+    alevel = remap_predecessor_urns(latest[latest.exam_cohort == "A level"], urn_by_laestab, active_urns, "aps_per_entry").set_index("school_urn")
+    voc = remap_predecessor_urns(latest[latest.exam_cohort == "Applied general"], urn_by_laestab, active_urns, "aps_per_entry").set_index("school_urn")
     suppressed = ["z", "c", "x", "u", "NE", "NP", "SUPP", "NA"]
     frame = pd.DataFrame(
         {
@@ -605,14 +651,15 @@ def build_stations():
 
 
 def main():
-    schools, mainstream = load_schools()
+    schools, mainstream, urn_by_laestab = load_schools()
     urns = set(schools.URN.astype(int))
+    active_urns = {str(u) for u in urns}
     london_mainstream = urns & mainstream
     ofsted, ofsted_title, ofsted_ind_title = load_ofsted()
-    ks2, ks2_year = load_ks2()
-    ks4, ks4_year, ks4_p8_year, ks4_hist = load_ks4()
-    ks5, ks5_year = load_ks5()
-    offers, offers_year = load_offers()
+    ks2, ks2_year = load_ks2(urn_by_laestab, active_urns)
+    ks4, ks4_year, ks4_p8_year, ks4_hist = load_ks4(urn_by_laestab, active_urns)
+    ks5, ks5_year = load_ks5(urn_by_laestab, active_urns)
+    offers, offers_year = load_offers(urn_by_laestab, active_urns)
     photos = load_photos(urns)
     catchments, catchment_sources = load_catchments(urns)
 
